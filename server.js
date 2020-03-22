@@ -2,12 +2,18 @@ const express = require("express");
 const app = express();
 
 const twilio = require('twilio')(process.env.TWILIO_SID, process.env.TWILIO_AUTH_TOKEN);
-const { twiml } = require('twilio');
+const { twiml: { MessagingResponse } } = require('twilio');
+
+// todo: restrict to twilio headers
+
+app.use(bodyParser.urlencoded({ extended: true })); 
 
 app.post('/sms', (req, res) => {
-  const twiml = new twiml.MessagingResponse();
+  console.log(req)
+  
+  const twiml = new MessagingResponse();
 
-  twiml.message('The Robots are coming! Head for the hills!');
+  twiml.message('Hi, thanks for contacting Bed-Stuy Strong!');
 
   res.writeHead(200, {'Content-Type': 'text/xml'});
   res.end(twiml.toString());
