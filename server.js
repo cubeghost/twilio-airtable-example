@@ -2,10 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const { parsePhoneNumberFromString } = require('libphonenumber-js');
 
-
-const twilio = require('twilio')(process.env.TWILIO_SID, process.env.TWILIO_AUTH_TOKEN);
-const { MessagingResponse } = require('twilio').twiml;
-
+const { createEmptyTwimlResponse } = require('./twilio');
 const { base, getPhoneNumberId, createMessage } = require('./airtable');
 
 const app = express();
@@ -21,9 +18,8 @@ app.post('/sms', (req, res, next) => {
   getPhoneNumberId(fromNumber).then(phoneNumberId => (
     createMessage(phoneNumberId, messageBody))
   ).then(() => {
-    const twiml = new MessagingResponse();
-    res.writeHead(200, {'Content-Type': 'text/xml'});
-    res.end(twiml.toString());
+    res.set('Content-Type', 'text/xml');
+    res.send(createEmptyTwimlResponse());
   }).catch(next);
 });
 
