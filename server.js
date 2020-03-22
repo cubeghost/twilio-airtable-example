@@ -1,9 +1,10 @@
 const express = require('express');
 const bodyParser = require('body-parser');
-const app = express();
+const { parsePhoneNumberFromString } = require('libphonenumber-js');
+
 
 const twilio = require('twilio')(process.env.TWILIO_SID, process.env.TWILIO_AUTH_TOKEN);
-const { twiml: { MessagingResponse } } = require('twilio');
+const { MessagingResponse } = require('twilio').twiml;
 
 const Airtable = require('airtable');
 const airtable = new Airtable({
@@ -11,17 +12,16 @@ const airtable = new Airtable({
 });
 const base = airtable.base('appoJ59KQ73mhoPpu');
 
+const app = express();
+
 // todo: restrict to twilio headers
 
 app.use(bodyParser.urlencoded({ extended: true })); 
 
 app.post('/sms', (req, res, next) => {
-  const fromNumber = req.body.From;
+  const fromNumber = parsePhoneNumberFromString(req.body.From).formatNational();
   const messageBody = req.body.Body;
-  
-  twilio.lookups.phoneNumbers(fromNumber).fetch()
-              .then(phone_number => console.log(phone_number.nationalFormat));
-  
+    
   base(process.env.AIRTABLE_SMS_INTAKE_TABLE_NAME).create([
     {
       fields: {
