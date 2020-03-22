@@ -21,8 +21,10 @@ app.use(bodyParser.urlencoded({ extended: true }));
 app.post('/sms', (req, res, next) => {
   const fromNumber = parsePhoneNumberFromString(req.body.From).formatNational();
   const messageBody = req.body.Body;
-    
-  base(process.env.AIRTABLE_SMS_INTAKE_TABLE_NAME).create([
+  
+  base(process.env.AIRTABLE_INTAKE_SMS_MESSAGES).
+  
+  base(process.env.AIRTABLE_INTAKE_SMS_MESSAGES).create([
     {
       fields: {
         phone_number: fromNumber,
