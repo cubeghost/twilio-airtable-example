@@ -22,20 +22,38 @@ app.post('/sms', (req, res, next) => {
   const fromNumber = parsePhoneNumberFromString(req.body.From).formatNational();
   const messageBody = req.body.Body;
   
-  base(process.env.AIRTABLE_INTAKE_SMS_MESSAGES).
-  
-  base(process.env.AIRTABLE_INTAKE_SMS_MESSAGES).create([
-    {
-      fields: {
-        phone_number: fromNumber,
-        message: messageBody,
-      }
-    },
-  ]).then(() => {
-    const twiml = new MessagingResponse();
-    // twiml.message('Hi, thanks for contacting Bed-Stuy Strong!');
-    res.writeHead(200, {'Content-Type': 'text/xml'});
-    res.end(twiml.toString());
+  base(process.env.AIRTABLE_INTAKE_PHONE_NUMBERS).select({
+    maxRecords: 1,
+    filterByFormula: `{phone_number} = "${fromNumber}"`
+  }).firstPage().then(records => {
+    if (records[0]) {
+      return records[0].id;
+    } else {
+      return base(process.env.AIRTABLE_INTAKE_PHONE_NUMBERS).create([
+        {
+          fields: {
+            phone_number: fromNumber,
+          }
+        }
+      ]).then(newRecords => {
+        return newRecords[0].id;
+      });
+    }
+  }).then(phoneNumberId => {
+    return base(process.env.AIRTABLE_INTAKE_SMS_MESSAGES).create([
+      {
+        fields: {
+          phone_number: [phoneNumberId],
+          message: messageBody,
+        }
+      },
+    ]).then(() => {
+      const twiml = new MessagingResponse();
+      // twiml.message('Hi, thanks for contacting Bed-Stuy Strong!');
+      res.writeHead(200, {'Content-Type': 'text/xml'});
+      res.end(twiml.toString());
+    });
+
   }).catch(next);
 });
 
