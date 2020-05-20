@@ -13,17 +13,23 @@ module.exports = {
     return twiml.toString();
   },
 
-  createVoicemailRecordingPrompt: () => {
+  createVoicemailRecordingPrompt: (transcribe = false) => {
     const twiml = new VoiceResponse();
     twiml.say('Hi, please leave a voicemail.');
     twiml.pause({ length: 1 });
-    // if you don't want transcription (it's expensive and fairly inaccurate), ...TODO
-    twiml.record({
-      action: '/empty-twiml',  // do nothing so that the transcription can happen
-      timeout: 10,
-      transcribe: true,
-      transcribeCallback: '/voicemail-transcript',
-    });
+    if (transcribe) {
+      twiml.record({
+        action: '/empty-twiml',  // do nothing so that the transcription can happen
+        timeout: 10,
+        transcribe: true,
+        transcribeCallback: '/voicemail-transcript',
+      });
+    } else {
+      twiml.record({
+        action: '/voicemail',
+        timeout: 10,
+      });
+    }
     return twiml.toString();
   },
   

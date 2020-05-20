@@ -4,21 +4,17 @@ const { parsePhoneNumberFromString } = require('libphonenumber-js');
 const twilio = require('twilio');
 
 const { createEmptyMessageResponse, createEmptyVoiceResponse, createVoicemailRecordingPrompt } = require('./twilio');
-const { base, getPhoneNumberId, createMessage } = require('./airtable');
+const { base, createMessage, createVoicemail } = require('./airtable');
 
 const app = express();
-
-// todo: restrict to twilio headers
 
 app.use(bodyParser.urlencoded({ extended: true })); 
 
 app.post('/sms', twilio.webhook(), async (req, res) => {
   const fromNumber = parsePhoneNumberFromString(req.body.From).formatNational();
   const messageBody = req.body.Body;
-  
-  const phoneNumberId = await getPhoneNumberId(fromNumber);
-  
-  await createMessage(phoneNumberId, messageBody);
+    
+  await createMessage(fromNumber, messageBody);
 
   res.set('Content-Type', 'text/xml');
   res.send(createEmptyMessageResponse());
@@ -29,12 +25,20 @@ app.post('/voice', twilio.webhook(), (req, res) => {
   res.send(createVoicemailRecordingPrompt());
 });
 
+app.post('/voicemail', async (req, res) => {
+  const fromNumber = parsePhoneNumberFromString(req.body.From).formatNational();
+  const recordingUrl = `${req.body.RecordingUrl}.mp3`;
+
+  await createVoicemail(fromNumber, recordingUrl, '');
+
+  res.set('Content-Type', 'text/xml');
+  res.send(createEmptyVoiceResponse());
+});
+
 app.post('/voicemail-transcript', async (req, res) => {
   const fromNumber = parsePhoneNumberFromString(req.body.From).formatNational();
   const recordingUrl = `${req.body.RecordingUrl}.mp3`;
   const transcription = req.body.TranscriptionText;
-
-  const phoneNumberId = await getPhoneNumberId(fromNumber);
 
   await createVoicemail(fromNumber, recordingUrl, transcription);
 
